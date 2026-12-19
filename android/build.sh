@@ -23,11 +23,11 @@ APKSIGNER=$(command -v apksigner || true); JAVAC=$(command -v javac || true); KE
 [ -z "$KEYTOOL" ] && echo "keytool не найден" && exit 1
 rm -rf build && mkdir -p build/classes build/dex
 echo "Компиляция Java..."
-"$JAVAC" -source 8 -target 8 -classpath "$ANDROID_JAR" -d build/classes app/src/main/java/com/livemirror/app/MainActivity.java
+"$JAVAC" -source 8 -target 8 -classpath "$ANDROID_JAR" -d build/classes app/src/main/java/com/livemirror/app/*.java
 echo "Dex (d8)..."
 "$D8" --lib "$ANDROID_JAR" --output build/dex $(find build/classes -name '*.class')
 echo "Сборка APK (aapt2)..."
-"$AAPT2" link -o build/base.apk -I "$ANDROID_JAR" --manifest app/src/main/AndroidManifest.xml -A app/src/main/assets
+"$AAPT2" link -o build/base.apk -I "$ANDROID_JAR" --manifest app/src/main/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 34 -A app/src/main/assets
 echo "Добавление classes.dex..."
 cd build/dex && zip -j ../base.apk classes.dex && cd ../..
 echo "Выравнивание..."
@@ -36,5 +36,5 @@ if [ ! -f build/keystore.jks ]; then
   "$KEYTOOL" -genkeypair -keystore build/keystore.jks -alias app -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=LiveMirror"
 fi
 echo "Подпись APK..."
-"$APKSIGNER" sign --ks build/keystore.jks --ks-pass pass:123456 --key-pass pass:123456 --out build/LiveMirror.apk build/aligned.apk
+"$APKSIGNER" sign --ks build/keystore.jks --ks-pass pass:123456 --key-pass pass:123456 --min-sdk-version 26 --out build/LiveMirror.apk build/aligned.apk
 echo "Готово: $PROJECT/build/LiveMirror.apk"

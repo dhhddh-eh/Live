@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
                     for (String res : request.getResources()) {
                         if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
                             pendingPerm = request;
+                            startForegroundService(new Intent(MainActivity.this, ProjectionService.class));
                             MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
                             startActivityForResult(mpm.createScreenCaptureIntent(), REQ_MEDIA_PROJ);
                             return;
@@ -224,7 +225,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_MEDIA_PROJ && pendingPerm != null) {
             if (resultCode == RESULT_OK) pendingPerm.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE, PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-            else pendingPerm.deny();
+            else { pendingPerm.deny(); stopService(new Intent(this, ProjectionService.class)); }
             pendingPerm = null;
         }
     }

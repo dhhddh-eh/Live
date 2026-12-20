@@ -3,9 +3,9 @@ set -e
 PROJECT=~/Live/android
 if [ ! -d "$PROJECT" ]; then PROJECT=$(cd "$(dirname "$0")" && pwd); fi
 cd "$PROJECT"
-ANDROID_JAR=$(find ~ /data/data/com.termux/files/usr /opt "$ANDROID_HOME" "$ANDROID_SDK_ROOT" -name android.jar 2>/dev/null | head -n1)
+ANDROID_JAR="$HOME/android-sdk/android.jar"
 if [ -z "$ANDROID_JAR" ] && [ -n "$ANDROID_HOME" ]; then
-  ANDROID_JAR=$(ls -1 "$ANDROID_HOME"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -n1)
+  ANDROID_JAR="$HOME/android-sdk/android.jar"
 fi
 if [ -z "$ANDROID_JAR" ]; then echo "android.jar не найден"; exit 1; fi
 echo "android.jar: $ANDROID_JAR"

@@ -77,7 +77,7 @@
       <label>FPS:</label><select id="selFps"><option value="30" selected>30</option><option value="60">60</option></select>
       <label>Звук:</label><select id="selAudio"><option value="both" selected>Система + микрофон</option><option value="system">Только система</option><option value="mic">Только микрофон</option><option value="none">Без звука</option></select>
     </div>
-    <button class="btn-green" id="btnStartCapture" disabled>▶ Начать трансляцию экрана</button>
+    <button class="btn-green" id="btnStartCapture">▶ Начать трансляцию экрана</button>
   </div>
   <div class="panel" id="senderToolsPanel" style="display:none">
     <div class="row">
@@ -162,20 +162,20 @@
   }
   function waitIceGathering(peer, timeout=1800) { return new Promise(res => { if (peer.iceGatheringState==='complete') return res(); const f=()=>{peer.removeEventListener('icegatheringstatechange', f); res();}; peer.addEventListener('icegatheringstatechange', f); setTimeout(f, timeout); }); }
   $('btnStartCapture').onclick = async () => {
-    try {
-      const qVal = parseInt($('selQuality').value,10), fps = parseInt($('selFps').value,10), audioOpt = $('selAudio').value;
-      const vc = { frameRate:{ideal:fps,max:fps} };
-      if (qVal>0) { vc.width={ideal:qVal===1080?1920:1280}; vc.height={ideal:qVal===1080?1080:720}; }
-      const ss = await navigator.mediaDevices.getDisplayMedia({ video: vc, audio: audioOpt!=='none' && audioOpt!=='mic' });
-      let at = ss.getAudioTracks();
-      if (audioOpt==='mic') { try { at = (await navigator.mediaDevices.getUserMedia({audio:true})).getAudioTracks(); } catch(_){} }
-      else if (audioOpt==='none') at = [];
-      localStream = new MediaStream([...ss.getVideoTracks(), ...at]);
-      for (const tr of localStream.getTracks()) if (!pc.getSenders().some(s=>s.track===tr)) pc.addTrack(tr, localStream);
-      ss.getVideoTracks()[0].onended = () => window.goHome();
-      $('senderTouchPad').style.display='block'; setupTouchPad(); toast('🔴 Трансляция пошла на ТВ');
-    } catch (e) { console.error(e); }
-  };
+  try {
+    toast('Запуск HTTP-трансляции...');
+    if (window.AndroidCapture && window.AndroidCapture.logStatus) AndroidCapture.logStatus('click startCapture');
+    if (window.AndroidCapture && window.AndroidCapture.startHttp) {
+      window.AndroidCapture.startHttp('http://127.0.0.1:18083');
+    } else {
+      toast('AndroidCapture не найден');
+      if (window.AndroidCapture && window.AndroidCapture.logStatus) AndroidCapture.logStatus('NO startHttp');
+    }
+  } catch (e) {
+    toast('Ошибка: ' + (e && e.message ? e.message : e));
+    if (window.AndroidCapture && window.AndroidCapture.logStatus) AndroidCapture.logStatus('err ' + e);
+  }
+};
   $('btnStopAll').onclick = () => window.goHome();
   function setupTouchPad() {
     const pad = $('senderTouchPad'); let last = 0;

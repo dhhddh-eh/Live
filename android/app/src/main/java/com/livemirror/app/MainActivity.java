@@ -17,6 +17,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
+    private ScreenCaptureBridge screenBridge;
     private WebView webView;
     private PermissionRequest pendingPerm;
     private static final int REQ_MEDIA_PROJ = 1001;
@@ -76,7 +77,10 @@ public class MainActivity extends Activity {
             }
         }
         webView.addJavascriptInterface(new Bridge(), "AndroidBridge");
-        webView.loadUrl("https://appassets.androidplatform.net/index.html");
+        
+        screenBridge = new ScreenCaptureBridge(this, webView);
+        webView.addJavascriptInterface(screenBridge, "AndroidCapture");
+webView.loadUrl("https://appassets.androidplatform.net/index.html");
     }
 
     class Bridge {
@@ -223,6 +227,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (screenBridge != null) screenBridge.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_MEDIA_PROJ && pendingPerm != null) {
             if (resultCode == RESULT_OK) pendingPerm.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE, PermissionRequest.RESOURCE_AUDIO_CAPTURE});
             else { pendingPerm.deny(); stopService(new Intent(this, ProjectionService.class)); }
@@ -233,5 +238,10 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         webView.evaluateJavascript("window.goHome && window.goHome()", null);
+    }
+
+    @Override public void onRequestPermissionsResult(int rc, String[] p, int[] g) {
+        super.onRequestPermissionsResult(rc, p, g);
+        if (screenBridge != null) screenBridge.onRequestPermissionsResult(rc, p, g);
     }
 }
